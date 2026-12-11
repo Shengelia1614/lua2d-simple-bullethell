@@ -28,7 +28,7 @@ private:
     float alpha;
     std::pair<float, float> target;
     std::pair<float, float> starting_player_position;
-
+    std::pair<int, int> pre_bounce ;
     int animationSet;
     int animationSequence[FRAME_COUNT] = {1, 2, 3, 4, 5, 4, 3, 2};
     int animationIndex = 1;
@@ -101,7 +101,7 @@ public:
         this->animationSet = std::rand() % 4 + 1;
     }
 
-    void homeless_update(float dt);
+    void homeless_update(float dt, std::pair<int, int> *enemy_position, std::pair<int, int> *player_position);
     void update(float dt, std::pair<int, int> enemy_position, std::pair<int, int> player_position);
     void draw(sf::RenderWindow &window);
 };

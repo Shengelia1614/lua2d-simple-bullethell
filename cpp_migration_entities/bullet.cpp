@@ -3,7 +3,8 @@
 void bullet::homing(float dt, std::pair<int, int> *enemy_position, std::pair<int, int> *player_position)
 {
 
-    std::pair<float, float> toPlayer = {player_position->first - this->position.first, player_position->second - this->position.second};
+    auto bulletCenter = this->get_collision();
+    std::pair<float, float> toPlayer = {player_position->first - bulletCenter.first, player_position->second - bulletCenter.second};
     std::pair<float, float> toEnemy = {enemy_position->first - player_position->first, enemy_position->second - player_position->second};
 
     float pte_distance = sqrt(toEnemy.first * toEnemy.first + toEnemy.second * toEnemy.second);
@@ -17,7 +18,8 @@ void bullet::homing(float dt, std::pair<int, int> *enemy_position, std::pair<int
 
     float proximity = 1 - std::min(1.0f, std::max(0.0f, distanceRatio));
 
-    float baseTurnDeg = 5;
+    float baseTurnDeg = 20;
+    
     float maxExtraDeg = 175;
     float exponent = 6;
 
@@ -98,9 +100,13 @@ void bullet::update(float dt, std::pair<int, int> enemy_position, std::pair<int,
         }
     }
 
+
     if (this->bounce_count == 0)
     {
         this->homing(dt, &enemy_position, &player_position);
+    }else
+    {
+        this->homeless_update(dt, &enemy_position, &this->pre_bounce );
     }
 
     this->position.first = this->position.first + this->velocity.first * dt;
@@ -116,12 +122,14 @@ void bullet::update(float dt, std::pair<int, int> enemy_position, std::pair<int,
     {
         this->position.first = radius - halfW;
         this->velocity.first = std::abs(this->velocity.first);
+        
         bounced = true;
     }
     else if (center.first + radius > VIRTUAL_WIDTH)
     {
         this->position.first = VIRTUAL_WIDTH - radius - halfW;
         this->velocity.first = -std::abs(this->velocity.first);
+
         bounced = true;
     }
 
@@ -140,6 +148,8 @@ void bullet::update(float dt, std::pair<int, int> enemy_position, std::pair<int,
 
     if (bounced)
     {
+        this->pre_bounce = player_position;
+
         this->bounce_count = this->bounce_count + 1;
         if (this->bounce_count > this->max_bounces)
         {
@@ -155,8 +165,51 @@ void bullet::update(float dt, std::pair<int, int> enemy_position, std::pair<int,
     }
 }
 
-void bullet::homeless_update(float dt)
+void bullet::homeless_update(float dt, std::pair<int, int> *enemy_position, std::pair<int, int> *player_position)
 {
+    auto bulletCenter = this->get_collision();
+    std::pair<float, float> toPlayer = {player_position->first - bulletCenter.first, player_position->second - bulletCenter.second};
+
+    float maxX = VIRTUAL_WIDTH - enemy_position->first;
+    float maxY = VIRTUAL_HEIGHT - enemy_position->second;
+
+    float largest_distance = sqrt((maxX * maxX) + (maxY * maxY));
+
+
+    float baseTurnDeg = 10;
+    float maxTurnRate = (baseTurnDeg) * (PI / 180.0f);
+
+    float angleCurr = atan2(this->velocity.second, this->velocity.first);
+    float angleTarget = atan2(toPlayer.second, toPlayer.first);
+
+    float delta = angleTarget - angleCurr;
+    while (delta > PI)
+    {
+        delta = delta - 2 * PI;
+    }
+    while (delta < -PI)
+    {
+        delta = delta + 2 * PI;
+    }
+
+    float maxTurn = maxTurnRate * (dt ? dt : 1);
+
+    if (delta > maxTurn)
+    {
+        delta = maxTurn;
+    }
+    else if (delta < -maxTurn)
+    {
+        delta = -maxTurn;
+    }
+
+    float newAngle = angleCurr + delta;
+    float speed = sqrt(this->velocity.first * this->velocity.first + this->velocity.second * this->velocity.second);
+    if (speed > 0)
+    {
+        this->velocity.first = cos(newAngle) * speed;
+        this->velocity.second = sin(newAngle) * speed;
+    }
 }
 void bullet::draw(sf::RenderWindow &window)
 {
