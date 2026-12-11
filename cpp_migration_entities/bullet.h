@@ -51,10 +51,12 @@ private:
 public:
     bool active = true;
 
-    bullet(int x, int y, std::pair<float, float> target, int midi, int key_velocity, int colorscheme, int max_bounces = 3, int base_size = 10, int base_speed = 120, float velocity_decay_rate = 4) : generic_object(x, y, base_size, base_size, "sprites/projectile/")
+    bullet(int x, int y, std::pair<float, float> target, int midi, int key_velocity, int colorscheme, int max_bounces = 3, int base_size = 5, int base_speed = 120, float velocity_decay_rate = 0.7) : generic_object(x, y, base_size, base_size, "sprites/projectile/")
     {
         // this->base_size = base_size;
         this->max_bounces = max_bounces;
+
+        this ->velocity_decay_rate = velocity_decay_rate;
 
         this->target = target;
         this->starting_player_position = target;

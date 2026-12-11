@@ -64,13 +64,16 @@ public:
         spaceKeyWasPressed = false;
         mouseWasPressed = false;
 
-        // Try to load a font (you may need to adjust the path)
+        // Try to load a font (Windows, local, and Linux fallback paths)
         fontLoaded = font.openFromFile("C:/Windows/Fonts/arial.ttf");
         if (!fontLoaded)
         {
             // Try alternative paths
             fontLoaded = font.openFromFile("arial.ttf") ||
-                         font.openFromFile("fonts/arial.ttf");
+                         font.openFromFile("fonts/arial.ttf") ||
+                         font.openFromFile("/usr/share/fonts/truetype/noto/NotoSans-Regular.ttf") ||
+                         font.openFromFile("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf") ||
+                         font.openFromFile("/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf");
         }
 
         // Scan notes/midi directory for MIDI files
@@ -106,6 +109,8 @@ public:
 
         // Sort files alphabetically
         std::sort(audioFiles.begin(), audioFiles.end());
+        std::sort(selectedTracks.begin(), selectedTracks.end());
+
 
         // If no MIDI files found, add placeholder
         if (audioFiles.empty())

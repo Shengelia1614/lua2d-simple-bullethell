@@ -14,6 +14,8 @@
 #include "../cpp_migration_entities/player.h"
 #include "../cpp_migration_entities/enemy.h"
 #include "../cpp_migration_entities/bullet.h"
+#include "../state_header.h"
+
 
 int PIANO_KEYS = 88;                   // Standard piano (MIDI 21-108)
 int PIANO_WIDTH = VIRTUAL_WIDTH * 0.3; // 30% of screen width
@@ -188,7 +190,7 @@ public:
 
                       };
     void set(std::string track);
-    void update(float dt, const sf::RenderWindow &window);
+    void update(float dt, const sf::RenderWindow &window, bool &playerAlive);
     void draw(sf::RenderWindow &window);
 };
 
@@ -255,8 +257,8 @@ void BossStageSate::set(std::string track)
     // this->boss = Enemy(bossX, bossY, 60, 40); // TODO: Implement Enemy class
 
     // Store initial boss position for piano spread mode
-    this->bossInitialX = bossX + 30.0f; // center of boss (width/2)
-    this->bossInitialY = bossY + 20.0f; // center of boss (height/2)
+    this->bossInitialX = bossX; // - 30.0f; // center of boss (width/2)
+    this->bossInitialY = bossY; // - 20.0f; // center of boss (height/2)
 
     // this->barrier = Barrier(this->player); // TODO: Implement Barrier class
     this->bullets.clear();
@@ -281,7 +283,7 @@ void BossStageSate::set(std::string track)
     }
 }
 
-void BossStageSate::update(float dt, const sf::RenderWindow &window)
+void BossStageSate::update(float dt, const sf::RenderWindow &window, bool &playerAlive)
 {
     // Update game time
     gameTime += dt;
@@ -417,8 +419,19 @@ void BossStageSate::update(float dt, const sf::RenderWindow &window)
         }
     }
 
-    // TODO: Check collisions with player
-    // if (Collision.checkAABB(...)) then return 'gameover' end
+    for (auto &b : bullets)
+    {
+        std::pair<float, float> player_vec = player.get_collision();
+        std::pair<float, float> bullet_cor = b->get_collision();
+
+        const float dx = bullet_cor.first - player_vec.first;
+        const float dy = bullet_cor.second - player_vec.second;
+        if (dx * dx + dy * dy < b->width/2) 
+        {
+            playerAlive = false;
+            break; 
+        }
+    }
 }
 void BossStageSate::draw(sf::RenderWindow &window)
 {
@@ -432,7 +445,16 @@ void BossStageSate::draw(sf::RenderWindow &window)
     }
 
     // Draw piano visualization
-    float whiteKeyWidth = static_cast<float>(PIANO_WIDTH) / 52.0f; // 52 white keys on a standard piano
+    int whiteKeyCount = 0;
+    for (int i = 0; i < PIANO_KEYS; i++)
+    {
+        if (KEY_PATTERN[i % 12])
+        {
+            whiteKeyCount++;
+        }
+    }
+
+    float whiteKeyWidth = static_cast<float>(PIANO_WIDTH) / static_cast<float>(whiteKeyCount);
     float blackKeyWidth = whiteKeyWidth * 0.6f;
     float pianoX = (VIRTUAL_WIDTH - PIANO_WIDTH) / 2.0f;
 
@@ -444,7 +466,9 @@ void BossStageSate::draw(sf::RenderWindow &window)
         if (isWhite)
         {
             float keyX = pianoX + whiteKeyIndex * whiteKeyWidth;
-            float keyY = PIANO_Y;
+            float normalizedPos = static_cast<float>(whiteKeyIndex) / static_cast<float>(whiteKeyCount - 1);
+            float archOffset = -PIANO_ARCH_DEPTH * 4.0f * std::pow(normalizedPos - 0.5f, 2.0f);
+            float keyY = PIANO_Y + PIANO_ARCH_DEPTH + archOffset;
             float keyWidth = whiteKeyWidth;
             float keyHeight = WHITE_KEY_HEIGHT;
 
@@ -465,10 +489,6 @@ void BossStageSate::draw(sf::RenderWindow &window)
             window.draw(keyShape);
             whiteKeyIndex++;
         }
-        else if (isWhite)
-        {
-            whiteKeyIndex++;
-        }
     }
 
     // Second pass: Draw all black keys on top
@@ -483,7 +503,9 @@ void BossStageSate::draw(sf::RenderWindow &window)
         else
         {
             float keyX = pianoX + (whiteKeyIndex - 1) * whiteKeyWidth + whiteKeyWidth - (blackKeyWidth / 2.0f);
-            float keyY = PIANO_Y;
+            float normalizedPos = (static_cast<float>(whiteKeyIndex) - 0.5f) / static_cast<float>(whiteKeyCount - 1);
+            float archOffset = -PIANO_ARCH_DEPTH * 4.0f * std::pow(normalizedPos - 0.5f, 2.0f);
+            float keyY = PIANO_Y + PIANO_ARCH_DEPTH + archOffset;
             float keyWidth = blackKeyWidth;
             float keyHeight = BLACK_KEY_HEIGHT;
 

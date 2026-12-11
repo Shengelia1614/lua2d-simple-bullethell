@@ -17,6 +17,7 @@
 #include "cpp_migration_entities/bullet.cpp"
 #include "cpp_migration_states/main_menu.cpp"
 #include "cpp_migration_states/boss_stage.cpp"
+#include "state_header.h"
 
 #define VIRTUAL_WIDTH 1280
 #define VIRTUAL_HEIGHT 720
@@ -32,12 +33,7 @@ struct overloaded : Ts...
 template <class... Ts>
 overloaded(Ts...) -> overloaded<Ts...>;
 
-enum class GameState
-{
-    MAIN_MENU,
-    BOSS_STAGE,
-    EXIT
-};
+
 
 int main()
 {
@@ -59,6 +55,8 @@ int main()
     mainMenu.enter(selectedTracks);
 
     GameState gameState = GameState::MAIN_MENU;
+
+    bool playerAlive = true;
 
     while (window.isOpen())
     {
@@ -95,8 +93,14 @@ int main()
         }
         else if (gameState == GameState::BOSS_STAGE)
         {
-            bossStage.update(dt, window);
+            bossStage.update(dt, window, playerAlive);
             bossStage.draw(window);
+            if (!playerAlive)
+            {
+                playerAlive = true;
+                gameState = GameState::MAIN_MENU;
+                selectedTrackIndex = -1;
+            }
         }
 
         // main_player.update(dt, VIRTUAL_WIDTH, VIRTUAL_HEIGHT);

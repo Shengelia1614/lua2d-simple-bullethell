@@ -18,8 +18,8 @@ generic_object::generic_object(float x, float y, int w, int h, std::string sprit
 
 std::pair<float, float> generic_object::get_collision()
 {
-    return std::make_pair(position.first + width / 4.0f,
-                          position.second + height / 4.0f);
+    return std::make_pair(position.first + width / 2.0f,
+                          position.second + height / 2.0f);
 }
 
 void generic_object::load_sprites(std::string sprite_folder)

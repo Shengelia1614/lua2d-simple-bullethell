@@ -107,28 +107,33 @@ void bullet::update(float dt, std::pair<int, int> enemy_position, std::pair<int,
     this->position.second = this->position.second + this->velocity.second * dt;
     bool bounced = false;
 
-    if (this->position.first < 0)
+    auto center = this->get_collision();
+    float radius = std::sqrt(static_cast<float>(this->width) / 2.0f);
+    float halfW = this->width / 2.0f;
+    float halfH = this->height / 2.0f;
+
+    if (center.first - radius < 0)
     {
-        this->position.first = 0;
+        this->position.first = radius - halfW;
         this->velocity.first = std::abs(this->velocity.first);
         bounced = true;
     }
-    else if (this->position.first + this->width > VIRTUAL_WIDTH)
+    else if (center.first + radius > VIRTUAL_WIDTH)
     {
-        this->position.first = VIRTUAL_WIDTH - this->width;
+        this->position.first = VIRTUAL_WIDTH - radius - halfW;
         this->velocity.first = -std::abs(this->velocity.first);
         bounced = true;
     }
 
-    if (this->position.second < 0)
+    if (center.second - radius < 0)
     {
-        this->position.second = 0;
+        this->position.second = radius - halfH;
         this->velocity.second = std::abs(this->velocity.second);
         bounced = true;
     }
-    else if (this->position.second + this->height > VIRTUAL_HEIGHT)
+    else if (center.second + radius > VIRTUAL_HEIGHT)
     {
-        this->position.second = VIRTUAL_HEIGHT - this->height;
+        this->position.second = VIRTUAL_HEIGHT - radius - halfH;
         this->velocity.second = -std::abs(this->velocity.second);
         bounced = true;
     }
